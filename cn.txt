@@ -1,0 +1,76 @@
+Sudo apt install vsftpd
+sudo nano /etc/vsftpd.conf
+write_enable=YES
+sudo systemctl restart vsftpd
+ftp <server’s ip> (127.0.0.1)
+ls
+get <filename.txt>
+put<filename.txt>
+
+sudo useradd -m <username>
+sudo passwd <username>
+
+Sudo apt install telnetd telnet
+sudo systemctl status inetd
+sudo apt install openbsd-inetd
+sudo nano /etc/inetd.conf
+#enable the telnet stream tcp….
+sudo systemctl restart openbsd-inetd
+sudo systemctl status inetd
+telnet 127.0.0.1
+
+
+
+Tcp socket
+server.py
+import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+s.bind(('127.0.0.1', 5000))
+s.listen(1)
+print("Server listening...")
+conn, addr = s.accept()
+data = conn.recv(1024).decode()
+print("Received:", data)
+conn.send(b"Message received by Server")
+conn.close()
+
+
+client.py
+import socket
+c = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+c.connect(('127.0.0.1', 5000))
+c.send(b"Hello from Client")
+print("Server reply:", c.recv(1024).decode())
+c.close()
+
+
+
+udp socket
+server.py
+import socket
+server_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+server_socket.bind(('127.0.0.1', 5000))
+print("UDP Server listening on port 5000...")
+
+while True:
+    data, client_addr = server_socket.recvfrom(1024)
+    print(f"Message from {client_addr}: {data.decode()}")
+    
+    reply = "Hello Client, datagram received!"
+    server_socket.sendto(reply.encode(), client_addr)
+
+client.py
+import socket
+client_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+server_addr = ('127.0.0.1', 5000)
+message = "Hello UDP Server!"
+client_socket.sendto(message.encode(), server_addr)
+data, _ = client_socket.recvfrom(1024)
+print("Server reply:", data.decode())
+
+client_socket.close()
+
+
+
+
