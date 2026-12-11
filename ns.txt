@@ -1,0 +1,152 @@
+Here&#39;s a basic NS-2 (Network Simulator 2) script that simulates sliding window protocols. In this
+example, we use the Go-Back-N sliding window protocol. This script sets up a simple network with
+two nodes (sender and receiver) and transmits packets between them using the sliding window
+mechanism.
+
+### Sliding Window Protocol Simulation (Go-Back-N) in NS-2:
+
+```tcl
+# Define the number of nodes
+set num_nodes 2
+
+# Create the simulator object
+set ns [new Simulator]
+
+# Open the NAM trace file
+set nf [open out.nam w]
+$ns namtrace-all $nf
+
+# Define a finish procedure
+proc finish {} {
+global ns nf
+$ns flush-trace
+close $nf
+exec nam out.nam &amp;
+exit 0
+}
+
+# Create nodes
+set node1 [$ns node]
+set node2 [$ns node]
+
+# Create duplex link between nodes
+
+$ns duplex-link $node1 $node2 1Mb 10ms DropTail
+
+# Define sliding window parameters
+set window_size 4
+set num_packets 10
+set packet_size 500
+
+# TCP Setup for sliding window (Go-Back-N)
+set tcp [new Agent/TCP]
+$tcp set window_ $window_size
+$ns attach-agent $node1 $tcp
+
+# TCP Sink at the receiver node
+set sink [new Agent/TCPSink]
+$ns attach-agent $node2 $sink
+$ns connect $tcp $sink
+
+# FTP Application over TCP to send data
+set ftp [new Application/FTP]
+$ftp attach-agent $tcp
+$ftp set packetSize_ $packet_size
+$ftp set maxpkts_ $num_packets
+
+# Simulation starting point
+$ns at 0.5 &quot;$ftp start&quot;
+
+# Set simulation end time
+$ns at 10.0 &quot;finish&quot;
+
+# Run the simulation
+$ns run
+
+```
+
+
+
+
+
+
+set ns [new Simulator]
+
+#Define different colors for data flows
+$ns color 1 Blue
+$ns color 2 Red
+
+#Open the nam trace file
+set nf [open out.nam w]
+$ns namtrace-all $nf
+
+#Define a &#39;finish&#39; procedure
+proc finish {} {
+global ns nf
+$ns flush-trace
+#Close the trace file
+close $nf
+#Execute nam on the trace file
+exec nam out.nam &amp;
+exit 0
+}
+
+#Create four nodes
+set n0 [$ns node]
+set n1 [$ns node]
+set n2 [$ns node]
+set n3 [$ns node]
+
+#Create links between the nodes
+$ns duplex-link $n0 $n2 1Mb 10ms DropTail
+
+$ns duplex-link $n1 $n2 1Mb 10ms DropTail
+$ns duplex-link $n3 $n2 1Mb 10ms SFQ
+
+$ns duplex-link-op $n0 $n2 orient right-down
+$ns duplex-link-op $n1 $n2 orient right-up
+$ns duplex-link-op $n2 $n3 orient right
+
+#Monitor the queue for the link between node 2 and node 3
+$ns duplex-link-op $n2 $n3 queuePos 0.5
+
+#Create a UDP agent and attach it to node n0
+set udp0 [new Agent/UDP]
+$udp0 set class_ 1
+$ns attach-agent $n0 $udp0
+
+# Create a CBR traffic source and attach it to udp0
+set cbr0 [new Application/Traffic/CBR]
+$cbr0 set packetSize_ 500
+$cbr0 set interval_ 0.005
+$cbr0 attach-agent $udp0
+
+#Create a UDP agent and attach it to node n1
+set udp1 [new Agent/UDP]
+$udp1 set class_ 2
+$ns attach-agent $n1 $udp1
+
+# Create a CBR traffic source and attach it to udp1
+set cbr1 [new Application/Traffic/CBR]
+$cbr1 set packetSize_ 500
+$cbr1 set interval_ 0.005
+$cbr1 attach-agent $udp1
+
+#Create a Null agent (a traffic sink) and attach it to node n3
+set null0 [new Agent/Null]
+$ns attach-agent $n3 $null0
+
+#Connect the traffic sources with the traffic sink
+$ns connect $udp0 $null0
+$ns connect $udp1 $null0
+
+#Schedule events for the CBR agents
+$ns at 0.5 &quot;$cbr0 start&quot;
+$ns at 1.0 &quot;$cbr1 start&quot;
+$ns at 4.0 &quot;$cbr1 stop&quot;
+$ns at 4.5 &quot;$cbr0 stop&quot;
+#Call the finish procedure after 5 seconds of simulation time
+$ns at 5.0 &quot;finish&quot;
+
+#Run the simulation
+$ns run
